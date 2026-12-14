@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="COSMIC — an interactive universe of mathematical experiments. Geometry, flow, and the equations behind them, made tangible. Created by Saket Hegde.">
+<title>COSMIC · Interactive Mathematical Universe</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<style>
+/* ============================================================
+   COSMIC — B&W comic edition
+   cel-shaded manga panels · monochrome · speed lines · logo mark
+   ============================================================ */
+:root{
+  --space:#06070f; --space-2:#0c1024;
+  /* strict black & white accent ramp (comic energy via structure, not colour) */
+  --pink:#ffffff; --pink-d:#c8ccdc;
+  --blue:#aab0c8; --blue-d:#6a6f86;
+  --orange:#8a90a8; --mint:#cfd3e0; --violet:#9aa0b8;
+  --on-accent:#05060d;
+  --accent:var(--pink); --accent-2:var(--blue);
+  --ink:#f5f6ff; --ink-2:#aab0d0; --ink-3:#6b7299;
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.22);
+  --glass:rgba(8,11,24,.66);
+  --bg:var(--space);
+  --display:'Space Grotesk',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+  --accent:'Sora',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.5,.6,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-pill:999px;
+  --maxw:1240px;
+  /* manga hard shadow */
+  --hs:4px 4px 0 var(--pink);
+  --hs-b:4px 4px 0 var(--blue);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--space);color:var(--ink);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  overflow-x:hidden;min-height:100vh;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  letter-spacing:.006em;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+::selection{background:var(--pink);color:var(--on-accent)}
+img,canvas,svg{max-width:100%;display:block}
+:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:var(--r-sm)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 32px;width:100%}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* ============================================================
+   Galaxy background (energised anime nebula)
+   ============================================================ */
+#stars{position:fixed;inset:0;z-index:-3;pointer-events:none;width:100%;height:100%}
+.nebula{position:fixed;inset:-20%;z-index:-2;pointer-events:none;filter:blur(60px);opacity:.4;
+  background:
+    radial-gradient(40% 40% at 18% 28%, rgba(255,255,255,.10), transparent 70%),
+    radial-gradient(38% 38% at 82% 18%, rgba(255,255,255,.07), transparent 70%),
+    radial-gradient(46% 46% at 72% 78%, rgba(255,255,255,.06), transparent 70%),
+    radial-gradient(34% 34% at 30% 80%, rgba(255,255,255,.04), transparent 70%);
+  animation:nebulaDrift 42s var(--ease) infinite alternate;
+}
+@keyframes nebulaDrift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.07)}}
+.vignette{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(125% 95% at 50% 28%, transparent 38%, rgba(6,7,15,.84) 100%)}
+
+/* scroll progress — pink→blue */
+.scroll-progress{position:fixed;top:0;left:0;height:2px;width:100%;z-index:120;
+  background:linear-gradient(90deg,transparent,var(--pink),var(--blue),var(--mint),transparent);
+  transform:scaleX(0);transform-origin:0 50%;will-change:transform;opacity:.95}
+
+/* ============================================================
+   Nav
+   ============================================================ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;transition:background .4s var(--ease),backdrop-filter .4s,border-color .4s}
+.nav.scrolled{background:var(--glass);backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--line-2)}
+.nav-inner{display:flex;align-items:center;gap:20px;height:68px}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.24em;color:var(--ink);text-transform:uppercase}
+.brand .gal{width:22px;height:22px;display:block;color:var(--ink);
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.5));animation:galPulse 4s var(--ease) infinite;flex-shrink:0}
+.brand .gal path{stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.brand .gal circle{fill:currentColor;stroke:none}
+.kdot{width:7px;height:7px;background:var(--ink);transform:rotate(45deg);display:inline-block;box-shadow:0 0 6px rgba(255,255,255,.45);flex-shrink:0}
+@keyframes galPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.08);opacity:1}}
+.nav-links{display:flex;align-items:center;gap:2px;margin-left:16px}
+.nav-links a{font-family:var(--accent);font-size:13px;font-weight:500;color:var(--ink-2);padding:8px 13px;border-radius:var(--r-sm);transition:color .25s,background .25s;letter-spacing:.04em}
+.nav-links a:hover{color:var(--pink);background:rgba(255,93,143,.08)}
+.nav-links a.active{color:var(--pink)}
+.nav-links a.active::after{content:'';display:block;height:2px;width:70%;margin:4px auto 0;background:linear-gradient(90deg,var(--pink),var(--blue));border-radius:var(--r-pill)}
+.nav-spacer{flex:1}
+.nav-credit{font-family:var(--accent);font-size:12px;color:var(--ink-3);letter-spacing:.08em;white-space:nowrap}
+.nav-credit b{color:var(--pink);font-weight:600}
+
+.nav-toggle{display:none;width:38px;height:38px;border-radius:var(--r-sm);border:1px solid var(--line-2);align-items:center;justify-content:center;color:var(--ink)}
+.nav-toggle span,.nav-toggle span::before,.nav-toggle span::after{content:'';display:block;width:16px;height:1.6px;background:var(--pink);transition:transform .3s var(--ease),opacity .2s}
+.nav-toggle span{position:relative}
+.nav-toggle span::before{position:absolute;top:-5px}
+.nav-toggle span::after{position:absolute;top:5px}
+.nav.open .nav-toggle span{background:transparent}
+.nav.open .nav-toggle span::before{transform:translateY(5px) rotate(45deg)}
+.nav.open .nav-toggle span::after{transform:translateY(-5px) rotate(-45deg)}
+
+/* music player */
+.music{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:1px solid var(--line-2);border-radius:var(--r-pill);background:rgba(8,11,24,.5);transition:border-color .3s,background .3s}
+.music:hover{border-color:var(--pink);background:rgba(20,16,40,.6)}
+.music .play{width:30px;height:30px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--pink);color:var(--on-accent);transition:transform .3s var(--spring),box-shadow .3s;box-shadow:0 0 14px rgba(255,255,255,.5)}
+.music .play:hover{transform:scale(1.08);box-shadow:0 0 20px rgba(255,93,143,.8)}
+.music .play svg{width:12px;height:12px;fill:currentColor}
+.music .info{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.music .info .t{font-family:var(--accent);font-size:11px;color:var(--ink);font-weight:500;white-space:nowrap}
+.music .info .s{font-size:10px;color:var(--ink-3);white-space:nowrap}
+.music .vol{width:0;overflow:hidden;transition:width .35s var(--spring);display:flex;align-items:center}
+.music:hover .vol,.music.open .vol{width:80px}
+.music .vol input{width:70px;height:4px;-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.16);border-radius:var(--r-pill);outline:none}
+.music .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:var(--r-pill);background:var(--pink);cursor:pointer}
+.music .vol input::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:var(--r-pill);background:var(--pink);cursor:pointer}
+.equalizer{display:flex;gap:2px;align-items:flex-end;height:12px}
+.equalizer span{width:2px;background:var(--pink);border-radius:1px;animation:eq .9s ease-in-out infinite}
+.equalizer span:nth-child(2){animation-delay:.15s;background:var(--blue)}.equalizer span:nth-child(3){animation-delay:.3s;background:var(--mint)}.equalizer span:nth-child(4){animation-delay:.45s;background:var(--orange)}
+.equalizer.paused span{animation:none;height:3px!important;opacity:.4}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+
+/* ============================================================
+   Router / pages
+   ============================================================ */
+main#router{position:relative;min-height:100vh}
+.page{display:none;opacity:0;transform:translateY(10px);transition:opacity .34s var(--ease-out),transform .34s var(--ease-out)}
+.page.active{display:block}
+.page.in{opacity:1;transform:none}
+.page.leaving{opacity:0;transform:translateY(-8px);transition-duration:.2s}
+
+.section{padding:96px 0}
+.section.tight{padding:64px 0}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-bottom:48px;flex-wrap:wrap}
+.section-head h2{font-family:var(--display);font-weight:700;font-size:clamp(28px,4.6vw,46px);letter-spacing:-.024em;color:var(--ink);line-height:1.04}
+.section-head .idx{font-family:var(--accent);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--pink);margin-bottom:14px}
+.section-head .idx::before{content:'「 ';color:var(--ink-3)}.section-head .idx::after{content:' 」';color:var(--ink-3)}
+.section-head .desc{max-width:440px;color:var(--ink-2);font-size:14px;line-height:1.6}
+.eyebrow{font-family:var(--accent);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--pink);margin-bottom:14px}
+.eyebrow::before{content:'「 ';color:var(--ink-3)}.eyebrow::after{content:' 」';color:var(--ink-3)}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease-out),transform .8s var(--ease-out)}
+.reveal.r-scale{transform:scale(.97)}
+.reveal.in{opacity:1;transform:none}
+
+/* ============================================================
+   HOME — hero (anime speed lines + sparkles)
+   ============================================================ */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:120px 0 80px;overflow:hidden}
+.hero::before{content:'';position:absolute;left:60%;top:50%;width:120vmax;height:120vmax;transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 2.4deg, rgba(255,255,255,.045) 2.4deg 3deg);
+  -webkit-mask:radial-gradient(circle, transparent 22%, #000 30%, #000 60%, transparent 72%);
+  mask:radial-gradient(circle, transparent 22%, #000 30%, #000 60%, transparent 72%);
+  animation:spin 60s linear infinite;pointer-events:none;opacity:.7;z-index:0}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+.hero-copy .kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--accent);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--pink);padding:7px 14px;border:1px solid var(--pink);border-radius:var(--r-pill);background:rgba(255,93,143,.08);margin-bottom:28px}
+.hero-copy h1{font-family:var(--display);font-weight:700;font-size:clamp(40px,7vw,82px);line-height:.98;letter-spacing:-.04em;color:var(--ink);margin-bottom:26px}
+.hero-copy h1 .grad{background:linear-gradient(110deg,var(--pink),var(--blue) 45%,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,93,143,.25))}
+.hero-copy p.lead{font-size:clamp(16px,2vw,18px);color:var(--ink-2);max-width:520px;margin-bottom:36px;line-height:1.65;font-weight:300}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--accent);font-size:13.5px;font-weight:600;padding:13px 22px;border-radius:var(--r);transition:transform .18s var(--spring),box-shadow .18s,background .3s,border-color .3s,color .3s;letter-spacing:.02em}
+.btn-primary{background:var(--pink);color:var(--on-accent);border:1px solid var(--pink);box-shadow:4px 4px 0 var(--blue)}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--blue)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--blue)}
+.btn-ghost{border:1px solid var(--line-2);color:var(--ink);background:rgba(255,255,255,.02)}
+.btn-ghost:hover{transform:translateY(-2px);border-color:var(--blue);color:var(--blue);background:rgba(91,140,255,.08)}
+.btn .arr{transition:transform .3s}
+.btn:hover .arr{transform:translateX(4px)}
+.hero-viz{position:relative;aspect-ratio:1/1;max-width:480px;margin:0 auto;width:100%}
+.hero-viz .ring{display:none}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.hero-viz .glow{position:absolute;inset:12%;border-radius:var(--r-pill);background:radial-gradient(circle,rgba(255,93,143,.22),rgba(91,140,255,.10) 45%,transparent 70%);filter:blur(26px);z-index:1}
+/* sparkles */
+.sparkle{position:absolute;width:18px;height:18px;z-index:3;pointer-events:none;animation:tw 3.4s ease-in-out infinite}
+.sparkle::before,.sparkle::after{content:'';position:absolute;left:50%;top:50%;background:var(--pink);border-radius:2px}
+.sparkle::before{width:18px;height:3px;transform:translate(-50%,-50%) rotate(45deg)}
+.sparkle::after{width:3px;height:18px;transform:translate(-50%,-50%) rotate(45deg)}
+.sparkle.s2{animation-delay:.8s;width:12px;height:12px}.sparkle.s2::before{width:12px;height:2px;background:var(--blue)}.sparkle.s2::after{width:2px;height:12px;background:var(--blue)}
+.sparkle.s3{animation-delay:1.6s;width:9px;height:9px}.sparkle.s3::before{width:9px;height:2px;background:var(--mint)}.sparkle.s3::after{width:2px;height:9px;background:var(--mint)}
+.sparkle.s4{animation-delay:2.3s;top:80%;left:78%}
+@keyframes tw{0%,100%{transform:scale(.4) rotate(0);opacity:0}40%{transform:scale(1) rotate(40deg);opacity:1}60%{transform:scale(1) rotate(90deg);opacity:.85}}
+.scroll-cue{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-family:var(--accent);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
+.scroll-cue .line{width:2px;height:34px;background:linear-gradient(var(--pink),transparent);opacity:.7;animation:cueDrop 2.4s ease-in-out infinite}
+@keyframes cueDrop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* featured cards — manga panels */
+.feat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.exp-card{position:relative;display:block;border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden;background:rgba(8,11,24,.55);padding:24px;transition:transform .2s var(--spring),border-color .2s,box-shadow .2s;cursor:pointer}
+.exp-card:hover{transform:translate(-3px,-3px);border-color:var(--pink);box-shadow:6px 6px 0 var(--pink)}
+.exp-card:active{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--pink)}
+.exp-card .thumb{aspect-ratio:16/9;border-radius:var(--r);margin-bottom:20px;background:radial-gradient(circle at 50% 60%,rgba(255,93,143,.12),rgba(8,11,24,.6));position:relative;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line)}
+.exp-card .thumb svg{width:58%;height:auto;opacity:.95;stroke:var(--pink);transition:transform .4s var(--spring)}
+.exp-card:nth-child(even) .thumb svg{stroke:var(--blue)}
+.exp-card:hover .thumb svg{transform:rotate(8deg) scale(1.06)}
+.exp-card .tags{display:flex;gap:8px;margin-bottom:14px}
+.tag{font-family:var(--accent);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--line-2);color:var(--ink-3)}
+.tag.live{color:var(--pink);border-color:var(--pink)}
+.tag.soon{color:var(--ink-3)}
+.exp-card h3{font-family:var(--display);font-weight:700;font-size:21px;color:var(--ink);margin-bottom:8px;letter-spacing:-.01em}
+.exp-card p{font-size:13.5px;color:var(--ink-2);margin-bottom:18px;line-height:1.55}
+.exp-card .go{font-family:var(--accent);font-size:12px;color:var(--pink);letter-spacing:.06em;display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.exp-card:hover .go .arr{transform:translateX(4px)}
+.exp-card .go .arr{transition:transform .3s}
+.exp-card.soon{opacity:.5}
+.exp-card.soon:hover{transform:none;border-color:var(--line);box-shadow:none}
+
+/* philosophy */
+.phil{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+.phil h2{font-family:var(--display);font-weight:700;font-size:clamp(26px,3.8vw,38px);color:var(--ink);letter-spacing:-.022em;line-height:1.12}
+.phil p{color:var(--ink-2);font-size:15px;margin-top:20px;line-height:1.7}
+.phil .pill-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.pill-glow{font-family:var(--accent);font-size:12px;padding:8px 14px;border-radius:var(--r-pill);border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--ink)}
+
+/* ============================================================
+   EXPLORE
+   ============================================================ */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:36px}
+.filter-row .chip{font-family:var(--accent);font-size:13px;padding:8px 16px;border-radius:var(--r-pill);border:1px solid var(--line);color:var(--ink-2);transition:all .25s}
+.filter-row .chip:hover{border-color:var(--pink);color:var(--pink)}
+.filter-row .chip.active{background:var(--pink);color:var(--on-accent);border-color:var(--pink);box-shadow:0 0 16px rgba(255,255,255,.35)}
+.explore-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+
+/* ============================================================
+   EXPERIMENT DETAIL — cube lab
+   ============================================================ */
+.back-link{display:inline-flex;align-items:center;gap:8px;font-family:var(--accent);font-size:13px;color:var(--ink-2);margin-bottom:28px;transition:color .25s}
+.back-link:hover{color:var(--pink)}
+.back-link .arr{transition:transform .3s}
+.back-link:hover .arr{transform:translateX(-4px)}
+.exp-header{margin-bottom:36px}
+.exp-header h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,5vw,50px);color:var(--ink);letter-spacing:-.025em;line-height:1.05;margin-bottom:16px}
+.exp-header h1 .grad{background:linear-gradient(110deg,var(--pink),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.exp-header p{color:var(--ink-2);font-size:15.5px;max-width:680px;line-height:1.65}
+
+.lab{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+.viewport{position:relative;aspect-ratio:1/1;border:2px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(20,16,40,.5),rgba(6,7,15,.92));min-height:340px;box-shadow:6px 6px 0 rgba(91,140,255,.18)}
+#mainCanvas{position:absolute;inset:0;width:100%;height:100%}
+.vp-loader{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--accent);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);background:rgba(6,7,15,.8);z-index:5;transition:opacity .5s}
+.vp-loader.hidden{opacity:0;pointer-events:none}
+.vp-overlay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.vp-tag{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:8px;font-family:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:rgba(6,7,15,.6);padding:6px 12px;border-radius:var(--r-pill);border:1px solid var(--line-2)}
+.vp-tag .dot{width:6px;height:6px;border-radius:var(--r-pill);background:var(--pink);box-shadow:0 0 8px rgba(255,93,143,.8);animation:galPulse 2s infinite}
+.vp-readout{position:absolute;top:14px;right:14px;font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-2);background:rgba(6,7,15,.6);padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--line);line-height:1.5;text-align:right}
+.vp-readout b{color:var(--pink);font-weight:500}
+.vp-hint{position:absolute;bottom:14px;left:14px;display:flex;gap:14px;font-size:11px;color:var(--ink-3)}
+.vp-hint .kbd{display:inline-block;padding:2px 7px;border:1px solid var(--line-2);border-radius:var(--r-sm);font-family:ui-monospace,monospace;font-size:10px;color:var(--ink);margin-right:5px;background:rgba(8,11,24,.6)}
+
+.panel{border:2px solid var(--line-2);border-radius:var(--r-lg);background:rgba(8,11,24,.6);backdrop-filter:blur(10px);overflow:hidden;box-shadow:4px 4px 0 rgba(255,93,143,.14)}
+.panel-section{padding:20px;border-bottom:1px solid var(--line)}
+.panel-section:last-child{border-bottom:none}
+.panel-title{display:flex;justify-content:space-between;align-items:center;font-family:var(--accent);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-bottom:18px}
+.panel-title::before{content:'「';color:var(--pink);margin-right:4px}
+.badge-mini{font-size:10px;color:var(--ink-3);letter-spacing:.06em;text-transform:none}
+.slider-row{margin-bottom:16px}
+.slider-label{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink-2);margin-bottom:8px}
+.slider-label .name{display:flex;align-items:center;gap:7px}
+.slider-label .sym{font-family:var(--display);color:var(--pink);font-weight:700;width:14px;display:inline-block;text-align:center}
+.slider-label .val{font-family:ui-monospace,monospace;color:var(--ink);font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:linear-gradient(90deg,var(--pink),var(--blue));border-radius:var(--r-pill);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:var(--r-pill);background:#fff;cursor:pointer;box-shadow:0 0 10px rgba(255,93,143,.7);transition:transform .2s var(--spring)}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:var(--r-pill);background:#fff;cursor:pointer;box-shadow:0 0 10px rgba(255,93,143,.7)}
+
+.wasd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:170px;margin-bottom:10px}
+.wasd-key{height:42px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:var(--r-sm);font-family:var(--accent);font-weight:700;font-size:14px;color:var(--ink);background:rgba(20,16,40,.5);transition:all .15s;user-select:none}
+.wasd-key.empty{border-color:transparent;background:transparent}
+.wasd-key:hover{border-color:var(--pink);color:var(--pink)}
+.wasd-key.active{background:var(--pink);color:var(--on-accent);transform:scale(.94);box-shadow:0 0 12px rgba(255,255,255,.5)}
+.wasd-hint{font-size:11px;color:var(--ink-3)}
+.wasd-hint .mono{color:var(--ink-2)}
+.matrix{display:flex;align-items:center;justify-content:center;gap:6px;font-family:ui-monospace,monospace;font-size:13px;color:var(--ink-3)}
+.matrix .bracket{font-size:46px;color:var(--blue);line-height:.8;opacity:.6}
+.matrix table{border-collapse:collapse}
+.matrix td{padding:3px 9px;text-align:center;min-width:34px;color:var(--ink-3);transition:color .2s}
+.matrix td.nz{color:var(--pink);font-weight:700}
+
+.chip-row{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-family:var(--accent);font-size:12px;padding:7px 13px;border-radius:var(--r-sm);border:1px solid var(--line-2);color:var(--ink-2);background:rgba(255,255,255,.02);transition:all .2s var(--spring)}
+.chip:hover{border-color:var(--pink);color:var(--pink);transform:translateY(-2px)}
+.chip.active{background:var(--pink);color:var(--on-accent);border-color:var(--pink)}
+
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border-bottom:none}
+.toggle .lbl{font-size:13px;color:var(--ink)}
+.toggle .lbl small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px}
+.switch{position:relative;width:38px;height:22px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch .track{position:absolute;inset:0;border-radius:var(--r-pill);background:rgba(255,255,255,.16);transition:background .3s;cursor:pointer}
+.switch .track::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:var(--r-pill);background:var(--ink-2);transition:transform .3s var(--spring),background .3s}
+.switch input:checked+.track{background:var(--pink)}
+.switch input:checked+.track::before{transform:translateX(16px);background:var(--on-accent)}
+.btn-row{display:flex;gap:8px}
+.btn.btn-ghost.sm{padding:9px 14px;font-size:12.5px;flex:1;justify-content:center}
+.btn.btn-ghost.sm:hover{box-shadow:3px 3px 0 var(--blue)}
+
+/* detail cards / equations */
+.details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.detail-card{border:1px solid var(--line-2);border-radius:var(--r-lg);padding:26px;background:rgba(8,11,24,.5);transition:border-color .3s,transform .2s var(--spring),box-shadow .2s}
+.detail-card:hover{border-color:var(--blue);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--blue)}
+.detail-card h3{font-family:var(--display);font-weight:700;font-size:19px;color:var(--ink);margin-bottom:10px;letter-spacing:-.01em}
+.detail-card .lead{color:var(--ink);font-size:14px;margin-bottom:14px}
+.detail-card p{color:var(--ink-2);font-size:13.5px;margin-bottom:12px;line-height:1.7}
+.detail-card code.mono{font-family:ui-monospace,monospace;background:rgba(255,93,143,.12);padding:1px 6px;border-radius:var(--r-sm);color:var(--pink);font-size:12px}
+.eq-block{background:rgba(6,7,15,.6);border:1px solid var(--line);border-left:3px solid var(--pink);border-radius:var(--r);padding:16px 18px;margin:14px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.eq-block .eq-label{font-family:var(--accent);font-size:10px;color:var(--pink);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+.eq-block .katex{font-size:1.06em;color:var(--ink)}
+.eq-block .katex .mathnormal{color:var(--ink-2)}
+.katex-display{display:block;overflow-x:auto;overflow-y:hidden;padding:2px 0;max-width:100%}
+.katex-display>.katex{display:inline-block;white-space:nowrap;text-align:left}
+.katex .katex-mathml{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;border:0 !important;margin:0 !important;overflow:hidden !important;clip:rect(1px,1px,1px,1px) !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+.katex .katex-html{white-space:nowrap}
+.ref-line{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.ref-label{font-family:var(--accent);font-size:11px;color:var(--ink-3);letter-spacing:.1em;text-transform:uppercase}
+.desmos-ref{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);padding:8px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);transition:all .25s}
+.desmos-ref:hover{border-color:var(--pink);color:var(--pink);transform:translateY(-2px)}
+.desmos-ref .dg{width:14px;height:14px;border-radius:3px;background:linear-gradient(135deg,#ff6b35,#1ebbb9)}
+.desmos-ref .arr{transition:transform .3s}
+.desmos-ref:hover .arr{transform:translateX(3px)}
+
+.ctrl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ctrl-cell{border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;background:rgba(8,11,24,.5);transition:border-color .3s,transform .2s var(--spring)}
+.ctrl-cell:hover{border-color:var(--pink);transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--pink)}
+.ctrl-cell .ic{width:32px;height:32px;border-radius:var(--r-sm);display:grid;place-items:center;background:rgba(255,93,143,.12);color:var(--pink);margin-bottom:14px}
+.ctrl-cell h4{font-family:var(--display);font-weight:700;font-size:15px;color:var(--ink);margin-bottom:6px}
+.ctrl-cell p{font-size:12.5px;color:var(--ink-2);line-height:1.6}
+
+/* Navier stage */
+.stage{position:relative;width:100%;aspect-ratio:16/9;max-height:520px;min-height:240px;border:2px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden;background:#06070f;box-shadow:6px 6px 0 rgba(255,93,143,.16)}
+#navierCanvas{position:absolute;inset:0;width:100%;height:100%}
+.stage-loader{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--accent);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);z-index:5;transition:opacity .5s}
+.stage-loader.hidden{opacity:0;pointer-events:none}
+.stage-overlay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.corner{position:absolute;width:16px;height:16px;border:1px solid var(--pink);opacity:.5}
+.corner.c1{top:10px;left:10px;border-right:none;border-bottom:none}
+.corner.c2{top:10px;right:10px;border-left:none;border-bottom:none}
+.corner.c3{bottom:10px;left:10px;border-right:none;border-top:none}
+.corner.c4{bottom:10px;right:10px;border-left:none;border-top:none}
+.stage .vp-tag{position:absolute;top:14px;left:14px}
+.stage-cap{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.stage-cap .cap-t{font-size:11.5px;color:var(--ink-2);max-width:70%;line-height:1.55;background:rgba(6,7,15,.5);padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--line)}
+.stage-cap .cap-n{font-family:ui-monospace,monospace;font-size:11px;color:var(--pink);background:rgba(6,7,15,.5);padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--line);white-space:nowrap}
+.mini-ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.mini-ctrls .chip{font-size:12px}
+.mini-ctrls .mc-label{font-family:var(--accent);font-size:10px;color:var(--ink-3);letter-spacing:.12em;text-transform:uppercase;margin-right:4px}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+footer{border-top:1px solid var(--line-2);background:rgba(6,7,15,.7);padding:64px 0 32px;margin-top:60px;position:relative}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px}
+.foot-grid .brand{font-size:20px;margin-bottom:16px;letter-spacing:.24em}
+.foot-grid p{color:var(--ink-2);font-size:13px;max-width:320px;line-height:1.6}
+.foot-grid p b{color:var(--pink);font-weight:600}
+.foot-cols{display:contents}
+.foot-col h5{font-family:var(--accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--pink);margin-bottom:16px}
+.foot-col a{display:block;font-size:13px;color:var(--ink-2);margin-bottom:10px;transition:color .2s}
+.foot-col a:hover{color:var(--pink)}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:28px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3);flex-wrap:wrap;gap:10px}
+.foot-bottom b{color:var(--pink);font-weight:600}
+
+#transition{position:fixed;inset:0;z-index:200;pointer-events:none;background:#06070f;opacity:0;transition:opacity .16s var(--ease)}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media(max-width:980px){
+  .hero-grid,.phil{grid-template-columns:1fr}
+  .hero-viz{max-width:360px;order:-1}
+  .lab{grid-template-columns:1fr}
+  .panel{order:2}
+  .details-grid,.ctrl-grid,.feat-grid{grid-template-columns:minmax(0,1fr)}
+  .ctrl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .foot-grid{grid-template-columns:1fr 1fr;gap:32px}
+  .foot-cols{display:grid;grid-template-columns:1fr 1fr}
+  .detail-card,.exp-card,.ctrl-cell,.viewport,.panel{min-width:0}
+  .hero::before{left:50%;width:160vmax;height:160vmax}
+}
+@media(max-width:640px){
+  .wrap{padding:0 20px}
+  .section{padding:64px 0}
+  .nav-links{position:fixed;top:68px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;margin:0;background:var(--glass);backdrop-filter:blur(20px);border-bottom:1px solid var(--line-2);padding:8px 20px 16px;transform:translateY(-12px);opacity:0;pointer-events:none;transition:transform .3s var(--ease),opacity .25s}
+  .nav.open .nav-links{transform:translateY(0);opacity:1;pointer-events:auto;display:flex}
+  .nav-links a{padding:14px 4px;font-size:15px;border-bottom:1px solid var(--line)}
+  .nav-links a:last-child{border-bottom:none}
+  .nav-links a.active::after{display:none}
+  .nav-credit{display:none}
+  .nav-toggle{display:flex}
+  .ctrl-grid{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr}
+  .foot-cols{grid-template-columns:1fr 1fr}
+  .hero{padding:100px 0 60px}
+  .music .info{display:none}
+  .music:hover .vol,.music.open .vol{width:64px}
+  .vp-hint{display:none}
+  .vp-readout{font-size:10px;padding:6px 8px}
+  .btn-primary{box-shadow:3px 3px 0 var(--blue)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  html{scroll-behavior:auto}
+  .nebula,.hero::before{animation:none}
+  .reveal{opacity:1!important;transform:none!important}
+  .scroll-progress{display:none}
+}
+
+</style>
+</head>
+<body>
+
+<!-- galaxy background -->
+<canvas id="stars"></canvas>
+<div class="nebula"></div>
+<div class="vignette"></div>
+
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- ============================ NAV ============================ -->
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#/" data-link><svg class="gal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20.2 7.2 L20.2 16.8 L12 21.5 L3.8 16.8 L3.8 7.2 Z"/><path d="M12 2.5 L12 12 M12 12 L20.2 16.8 M12 12 L3.8 16.8"/><circle cx="12" cy="2.5" r="1.6"/></svg> COSMIC</a>
+    <div class="nav-links">
+      <a href="#/" data-link data-route="/">Home</a>
+      <a href="#/explore" data-link data-route="/explore">Explore</a>
+      <a href="#/cube" data-link data-route="/cube">Cube</a>
+      <a href="#/flow" data-link data-route="/flow">Flow</a>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="music" id="music" role="group" aria-label="Ambient music player">
+      <button class="play" id="musicPlay" aria-label="Play ambient music">
+        <svg viewBox="0 0 24 24" id="musicIcon"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <div class="info">
+        <span class="t">Cosmic Drift</span>
+        <span class="s">ambient · synth</span>
+      </div>
+      <div class="equalizer paused" id="equalizer" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="vol">
+        <input type="range" id="musicVol" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+      </div>
+    </div>
+    <div class="nav-credit hide-sm">by <b>Saket Hegde</b></div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
+  </div>
+</nav>
+
+<!-- page transition veil -->
+<div id="transition"></div>
+
+<!-- ============================ ROUTER ============================ -->
+<main id="router">
+
+<!-- ============ PAGE: HOME ============ -->
+<section class="page" id="page-home" data-page="home">
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="kicker"><span class="kdot"></span> Interactive mathematical universe</span>
+        <h1>Mathematics,<br><span class="grad">Beyond Imagination.</span></h1>
+        <p class="lead">COSMIC is an interactive universe of mathematical experiments — geometry you can rotate, fluid you can see through, and the equations behind them, made tangible. Explore, drag, and discover.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#/explore" data-link>Explore the universe <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="#/cube" data-link>Open the Cube <span class="arr">→</span></a>
+        </div>
+      </div>
+      <div class="hero-viz" data-px="0.12">
+        <div class="glow"></div>
+        <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <span class="sparkle" style="top:8%;left:14%"></span>
+        <span class="sparkle s2" style="top:18%;right:10%"></span>
+        <span class="sparkle s3" style="bottom:14%;left:20%"></span>
+        <span class="sparkle s4"></span>
+        <canvas id="heroCanvas"></canvas>
+      </div>
+    </div>
+    <div class="scroll-cue">Scroll<span class="line"></span></div>
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="idx">Featured experiments</div>
+          <h2>Step into the lab.</h2>
+        </div>
+        <p class="desc">Two living experiments, each a self-contained piece of mathematics presented as a product. Many more on the way.</p>
+      </div>
+      <div class="feat-grid">
+        <a class="exp-card" href="#/cube" data-link>
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#a6abc0" stroke-width="1.4"><path d="M60 16L96 36v48L60 104 24 84V36z"/><path d="M60 16v44M24 36l36 24 36-24M60 60v44"/></svg></div>
+          <div class="tags"><span class="tag live">Live</span><span class="tag">Geometry</span></div>
+          <h3>Cube — Projective Geometry</h3>
+          <p>A cube built from three Euler angles, eight vectors, and a pinhole camera written as one triple product.</p>
+          <span class="go">Open experiment <span class="arr">→</span></span>
+        </a>
+        <a class="exp-card" href="#/flow" data-link>
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#a6abc0" stroke-width="1.4"><path d="M10 40c20-12 30 12 50 0s30 12 50 0"/><path d="M10 60c20-12 30 12 50 0s30 12 50 0"/><path d="M10 80c20-12 30 12 50 0s30 12 50 0"/></svg></div>
+          <div class="tags"><span class="tag live">Live</span><span class="tag">Dynamics</span></div>
+          <h3>Flow — Navier-Stokes</h3>
+          <p>Water you can see through: thousands of glowing dots ride the currents, making whirlpools and rivers visible.</p>
+          <span class="go">Open experiment <span class="arr">→</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap phil">
+      <div>
+        <div class="eyebrow">The philosophy</div>
+        <h2>Every pixel is the result of an equation you can read.</h2>
+      </div>
+      <div>
+        <p>COSMIC treats mathematics as a product. Each experiment is a faithful, interactive reimplementation of a real mathematical graph — not a screenshot, not decoration. The cube's projection, the fluid's divergence-free field, the Euler frame: all preserved verbatim, rendered live, and explained beside the controls.</p>
+        <div class="pill-row">
+          <span class="pill-glow">Faithful maths</span>
+          <span class="pill-glow">Interactive 3D</span>
+          <span class="pill-glow">KaTeX equations</span>
+          <span class="pill-glow">Reduced-motion aware</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ PAGE: EXPLORE ============ -->
+<section class="page" id="page-explore" data-page="explore">
+  <section class="section" style="padding-top:120px">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="idx">The collection</div>
+          <h2>Explore the universe.</h2>
+        </div>
+        <p class="desc">Every experiment lives on its own page. Open one to enter the interactive lab — rotate, drag, tune the equations.</p>
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="geometry">Geometry</button>
+        <button class="chip" data-filter="dynamics">Dynamics</button>
+      </div>
+      <div class="explore-grid" id="exploreGrid">
+        <a class="exp-card reveal r-scale" href="#/cube" data-link data-cat="geometry">
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#a6abc0" stroke-width="1.4"><path d="M60 16L96 36v48L60 104 24 84V36z"/><path d="M60 16v44M24 36l36 24 36-24M60 60v44"/></svg></div>
+          <div class="tags"><span class="tag live">Live</span><span class="tag">Geometry</span><span class="tag">Projective</span></div>
+          <h3>Cube — Projective Geometry</h3>
+          <p>A cube built from three Euler angles, eight signed vector sums, four faces, and a pinhole camera as a single vector triple product.</p>
+          <span class="go">Open experiment <span class="arr">→</span></span>
+        </a>
+        <a class="exp-card reveal r-scale" href="#/flow" data-link data-cat="dynamics">
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#a6abc0" stroke-width="1.4"><path d="M10 40c20-12 30 12 50 0s30 12 50 0"/><path d="M10 60c20-12 30 12 50 0s30 12 50 0"/><path d="M10 80c20-12 30 12 50 0s30 12 50 0"/></svg></div>
+          <div class="tags"><span class="tag live">Live</span><span class="tag">Dynamics</span><span class="tag">Fluid</span></div>
+          <h3>Flow — Navier-Stokes</h3>
+          <p>Water you can see through: thousands of glowing dots ride a divergence-free current, making whirlpools and rivers visible.</p>
+          <span class="go">Open experiment <span class="arr">→</span></span>
+        </a>
+        <div class="exp-card soon reveal r-scale" data-cat="geometry">
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#6b7299" stroke-width="1.2"><circle cx="60" cy="60" r="34"/><circle cx="60" cy="60" r="22"/><circle cx="60" cy="60" r="10"/><circle cx="40" cy="40" r="5"/><circle cx="84" cy="46" r="4"/><circle cx="74" cy="82" r="6"/></svg></div>
+          <div class="tags"><span class="tag soon">Coming soon</span><span class="tag">Geometry</span></div>
+          <h3>Spherefield</h3>
+          <p>A field of spheres on a parameterised lattice, shaded by Gaussian curvature.</p>
+          <span class="go" style="color:var(--ink-3)">Forthcoming</span>
+        </div>
+        <div class="exp-card soon reveal r-scale" data-cat="geometry">
+          <div class="thumb"><svg viewBox="0 0 120 120" fill="none" stroke="#6b7299" stroke-width="1.2"><path d="M60 20c-26 0-44 18-44 40 0 18 18 30 26 30 10 0 8-22 18-22s8 22 18 22c8 0 26-12 26-30 0-22-18-40-44-40z"/></svg></div>
+          <div class="tags"><span class="tag soon">Coming soon</span><span class="tag">Topology</span></div>
+          <h3>Klein Bottle</h3>
+          <p>A non-orientable surface rendered as an immersed ribbon in 3-space.</p>
+          <span class="go" style="color:var(--ink-3)">Forthcoming</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ PAGE: CUBE EXPERIMENT ============ -->
+<section class="page" id="page-cube" data-page="cube">
+  <section class="section" style="padding-top:110px">
+    <div class="wrap">
+      <a class="back-link" href="#/explore" data-link><span class="arr">←</span> Back to Explore</a>
+      <div class="exp-header">
+        <div class="idx">Experiment 01</div>
+        <h1>Cube — Projective Geometry.</h1>
+        <p>A faithful, interactive reimplementation of the original Desmos 3D graph. The cube is built from scratch — three Euler angles, eight signed vector sums, four faces, and a pinhole camera written as a single vector triple product. Drag to orbit, scroll to zoom, WASD to translate.</p>
+      </div>
+
+      <div class="lab">
+        <div class="viewport" id="viewport">
+          <div class="vp-loader" id="vpLoader">INITIALISING GEOMETRY…</div>
+          <canvas id="mainCanvas"></canvas>
+          <div class="vp-overlay">
+            <div class="vp-tag"><span class="dot"></span> Cube · live</div>
+            <div class="vp-readout" id="readout">
+              <b>θ</b> x 1.50  y 1.00  z 2.00<br>
+              <b>S</b> 2.00  <b>P</b> 0.25<br>
+              <b>O</b> 0.00, 0.00, 0.00
+            </div>
+            <div class="vp-hint">
+              <span><span class="kbd">drag</span> orbit</span>
+              <span><span class="kbd">scroll</span> zoom</span>
+              <span><span class="kbd">WASD</span> move</span>
+            </div>
+          </div>
+        </div>
+        <aside class="panel">
+          <div class="panel-section">
+            <div class="panel-title">Geometry <span class="badge-mini">5 params</span></div>
+            <div class="slider-row"><div class="slider-label"><span class="name"><span class="sym">S</span> Size</span><span class="val" id="vSize">2.00</span></div><input type="range" id="sSize" min="0.1" max="4" step="0.01" value="2"></div>
+            <div class="slider-row"><div class="slider-label"><span class="name"><span class="sym">θ<sub>x</sub></span> Rotation X</span><span class="val" id="vThx">1.50</span></div><input type="range" id="sThx" min="0" max="6.2832" step="0.001" value="1.5"></div>
+            <div class="slider-row"><div class="slider-label"><span class="name"><span class="sym">θ<sub>y</sub></span> Rotation Y</span><span class="val" id="vThy">1.00</span></div><input type="range" id="sThy" min="0" max="6.2832" step="0.001" value="1"></div>
+            <div class="slider-row"><div class="slider-label"><span class="name"><span class="sym">θ<sub>z</sub></span> Rotation Z</span><span class="val" id="vThz">2.00</span></div><input type="range" id="sThz" min="0" max="6.2832" step="0.001" value="2"></div>
+            <div class="slider-row"><div class="slider-label"><span class="name"><span class="sym">P</span> Perspective</span><span class="val" id="vPersp">0.25</span></div><input type="range" id="sPersp" min="0" max="0.25" step="0.001" value="0.25"></div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Movement <span class="badge-mini">WASD · M matrix</span></div>
+            <div class="wasd">
+              <div class="wasd-key empty"></div><div class="wasd-key" data-key="w">W</div><div class="wasd-key empty"></div>
+              <div class="wasd-key" data-key="a">A</div><div class="wasd-key" data-key="s">S</div><div class="wasd-key" data-key="d">D</div>
+            </div>
+            <div class="wasd-hint">step <span class="mono" id="stepVal">0.40</span> · W/S toward/away · A/D left/right</div>
+            <input type="range" id="sStep" min="0.05" max="1.5" step="0.01" value="0.4" style="margin-top:10px">
+            <div class="matrix" id="matrix" style="margin-top:14px">
+              <span class="bracket">⎡</span>
+              <table><tbody>
+                <tr><td class="nz">1</td><td>0</td><td>0</td><td class="nz" id="m04">0</td></tr>
+                <tr><td>0</td><td class="nz">1</td><td>0</td><td class="nz" id="m14">0</td></tr>
+                <tr><td>0</td><td>0</td><td class="nz">1</td><td class="nz" id="m24">0</td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td class="nz">1</td></tr>
+              </tbody></table>
+              <span class="bracket">⎤</span>
+            </div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Presets</div>
+            <div class="chip-row">
+              <button class="chip" data-preset="default">Default</button>
+              <button class="chip" data-preset="front">Front</button>
+              <button class="chip" data-preset="iso">Isometric</button>
+              <button class="chip" data-preset="top">Top</button>
+              <button class="chip" data-preset="random">Random</button>
+            </div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">View</div>
+            <div class="toggle"><div class="lbl">Auto-rotate<small>slow continuous spin</small></div><label class="switch"><input type="checkbox" id="tAuto"><span class="track"></span></label></div>
+            <div class="toggle"><div class="lbl">Complete cube<small>draw all 6 faces</small></div><label class="switch"><input type="checkbox" id="tComplete"><span class="track"></span></label></div>
+            <div class="toggle"><div class="lbl">Wireframe<small>edges only</small></div><label class="switch"><input type="checkbox" id="tWire"><span class="track"></span></label></div>
+            <div class="toggle"><div class="lbl">Vertices<small>show 8 corner points</small></div><label class="switch"><input type="checkbox" id="tVerts" checked><span class="track"></span></label></div>
+            <div class="toggle"><div class="lbl">Original colors<small>Desmos red/blue/green</small></div><label class="switch"><input type="checkbox" id="tColors"><span class="track"></span></label></div>
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn btn-ghost sm" id="btnResetPos">Reset position</button>
+              <button class="btn btn-ghost sm" id="btnResetAll">Reset all</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap">
+      <div class="section-head">
+        <div><div class="idx">Mathematics</div><h2>How it works.</h2></div>
+        <p class="desc">The original Desmos graph builds a cube from scratch — no boxes, no meshes, just vectors. Here is every equation, preserved verbatim.</p>
+      </div>
+      <div class="details-grid">
+        <div class="detail-card reveal">
+          <h3>An Euler frame, not a transform.</h3>
+          <p class="lead">The cube's orientation is encoded as three mutually orthogonal vectors, each built from the angles θ<sub>x</sub>, θ<sub>y</sub>, θ<sub>z</sub>.</p>
+          <div class="eq-block"><div class="eq-label">Primary axis v — yaw θ<sub>y</sub>, pitch θ<sub>x</sub></div><div data-tex="v = S_{ize}\big(\sin\theta_y,\;\cos\theta_y\sin\theta_x,\;\cos\theta_y\cos\theta_x\big)"></div></div>
+          <div class="eq-block"><div class="eq-label">Helper orthonormal pair (v₁, v₂) from v × x̂</div><div data-tex="v_{01}=\frac{S_{ize}\,(v\times\hat x)}{|v\times\hat x|}\cdot\frac{\cos\theta_x}{|\cos\theta_x|}"></div><div data-tex="v_{02}=\frac{v_{01}\times v}{S_{ize}}"></div></div>
+          <div class="eq-block"><div class="eq-label">Roll θ<sub>z</sub> applied to the pair</div><div data-tex="v_2 = v_{01}\cos\theta_z + v_{02}\sin\theta_z"></div><div data-tex="v_3 = v_{02}\cos\theta_z - v_{01}\sin\theta_z"></div></div>
+          <p>The set {v, v<sub>2</sub>, v<sub>3</sub>} is an orthonormal frame scaled by <em>S</em> — the cube's three half-axes. Rotating the cube is literally rotating these vectors.</p>
+        </div>
+        <div class="detail-card reveal">
+          <h3>Eight corners, four faces.</h3>
+          <p class="lead">Vertices are the eight signed sums of the frame. The original draws only four of the six faces.</p>
+          <div class="eq-block"><div class="eq-label">Vertex i ∈ {1…8}</div><div data-tex="s_i = (\pm v) + (\pm v_2) + (\pm v_3) + O"></div></div>
+          <div class="eq-block"><div class="eq-label">The four drawn faces (index lists into Points)</div><div data-tex="f_1 = P[1,2,3,4]\quad f_2 = P[5,6,7,8]"></div><div data-tex="f_3 = P[1,4,8,5]\quad f_4 = P[2,3,7,6]"></div></div>
+          <p>Each face is traced as a parametric quadrilateral connecting consecutive projected corners:</p>
+          <div class="eq-block"><div data-tex="\text{Face}(l)=(1-t)\,l_{\bmod(n,4)+1}+t\,l_{\bmod(n+1,4)+1},\quad 0\le t\le1"></div></div>
+          <p>The offset <strong>O = −C<sub>t</sub></strong> is the negative of the accumulated camera translation — this is what the WASD keys modify.</p>
+        </div>
+        <div class="detail-card reveal">
+          <h3>The pinhole camera, one line.</h3>
+          <p class="lead">A single vector triple product projects a 3D point onto the plane perpendicular to the camera C. The parameter P is the perspective strength.</p>
+          <div class="eq-block"><div class="eq-label">Projection of a point (the heart of the experiment)</div><div data-tex="f(v)=\frac{(V(v)\times C)\times C}{\,C\cdot\big(C - P_{erspective}\cdot V(v)\big)\,}"></div></div>
+          <div class="eq-block"><div class="eq-label">Camera & perspective bounds</div><div data-tex="C = C_i = (0,0,5),\qquad P_{erspective}\in[0,\,0.25]"></div></div>
+          <p>The numerator <code class="mono">(V×C)×C</code> is the rejection of V from C — V flattened onto the camera's image plane. The denominator is the depth term: at <strong>P = 0</strong> it reduces to <code class="mono">C·C</code> (a constant) and the projection is purely <strong>orthographic</strong>; as P grows, distant vertices divide by a smaller number and shrink, producing true perspective foreshortening. The Three.js camera reproduces this exactly — at P = 0 we switch to an orthographic camera, at P &gt; 0 to a perspective camera whose field of view is mapped from P.</p>
+        </div>
+        <div class="detail-card reveal">
+          <h3>What changed, and what didn't.</h3>
+          <p class="lead">A faithful reinterpretation, not a screenshot.</p>
+          <p><strong>Preserved verbatim:</strong> the five parameters (S, θ<sub>x</sub>, θ<sub>y</sub>, θ<sub>z</sub>, P) and their ranges; the Euler-frame construction of v, v<sub>2</sub>, v<sub>3</sub>; the eight ±-sum vertices; the four-face index sets; the perspective projection formula and its orthographic degenerate case; the WASD movement model with the M matrix and O = −C<sub>t</sub>; the reset action.</p>
+          <p><strong>Reinterpreted for clarity:</strong> the hand-rolled 2D projection is rendered as true 3D geometry with an equivalent camera (mathematically identical projection); WASD is bound to physical keys and on-screen buttons; the five-colour Desmos palette is remapped to the COSMIC system, with an “original colors” toggle to restore it.</p>
+          <p><strong>Added:</strong> orbit/zoom, presets, auto-rotate, complete-cube and wireframe toggles, live matrix readout, responsive layout. None of these alter the underlying equations.</p>
+          <div class="ref-line"><span class="ref-label">Original graph</span><a class="desmos-ref" href="https://www.desmos.com/3d/pklmnbq1w2" target="_blank" rel="noopener"><span class="dg"></span> View “cube” on Desmos 3D <span class="arr">→</span></a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap">
+      <div class="section-head"><div><div class="idx">Exploration</div><h2>Controls.</h2></div><p class="desc">Everything below is functional. No decorative sliders, no dead buttons.</p></div>
+      <div class="ctrl-grid">
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div><h4>Five sliders</h4><p>S, θ<sub>x</sub>, θ<sub>y</sub>, θ<sub>z</sub> reshape and orient the cube; P controls the camera's perspective from orthographic to strong foreshortening.</p></div>
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l8 4v8l-8 4-8-4V8z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></div><h4>Orbit & zoom</h4><p>Drag to orbit the camera around the cube; scroll or pinch to dolly. Touch-friendly — one finger orbits, two fingers zoom.</p></div>
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 6h2M11 18h2"/></svg></div><h4>WASD movement</h4><p>Translate the cube through the accumulated M matrix. Keys or the on-screen pad both work; the live matrix readout updates as you move.</p></div>
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 109-9"/><path d="M3 4v5h5"/></svg></div><h4>Presets</h4><p>Default, Front, Isometric, Top orientations restore the cube to canonical views; Random explores the parameter space.</p></div>
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div><h4>View toggles</h4><p>Auto-rotate, complete 6-face cube, wireframe edges, vertex points, and the original Desmos colour palette — all instant.</p></div>
+        <div class="ctrl-cell reveal"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg></div><h4>Reset</h4><p>Reset position restores M to identity (the original action); Reset all returns every parameter to its starting value.</p></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ PAGE: FLOW EXPERIMENT ============ -->
+<section class="page" id="page-flow" data-page="flow">
+  <section class="section" style="padding-top:110px">
+    <div class="wrap">
+      <a class="back-link" href="#/explore" data-link><span class="arr">←</span> Back to Explore</a>
+      <div class="exp-header">
+        <div class="idx">Experiment 02</div>
+        <h1>Watch the water swirl.</h1>
+        <p>Water and air are always moving — making whirlpools, rivers, and whooshes. The tiny bright dots here are like little leaves floating on the water, showing you exactly where the current goes.</p>
+      </div>
+
+      <div class="stage" id="navierStage">
+        <div class="stage-loader" id="navierLoader">MAKING WATER…</div>
+        <canvas id="navierCanvas"></canvas>
+        <div class="stage-overlay">
+          <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+          <div class="vp-tag"><span class="dot"></span> flowing water · live</div>
+          <div class="stage-cap">
+            <div class="cap-t">Each bright dot is a tiny leaf riding the current. Follow the dots and you can see the invisible water moving — the swirls, the rivers, the sleepy eddies.</div>
+            <div class="cap-n">~2600 floating dots</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-ctrls">
+        <span class="mc-label">Kind of water</span>
+        <button class="chip active" data-npreset="vortices">Whirlpool</button>
+        <button class="chip" data-npreset="shear">River</button>
+        <button class="chip" data-npreset="chaos">Wild water</button>
+        <span class="mc-label" style="margin-left:14px">Speed</span>
+        <button class="chip" data-nspeed="0.5">Slow</button>
+        <button class="chip active" data-nspeed="1">Normal</button>
+        <button class="chip" data-nspeed="2">Fast</button>
+        <span style="flex:1"></span>
+        <button class="chip" id="nReset">Sprinkle new dots</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap">
+      <div class="section-head"><div><div class="idx">What & why</div><h2>How to read it.</h2></div><p class="desc">Written so a small child can understand it — with the real equations kept in a small “for grown-ups” card.</p></div>
+      <div class="details-grid">
+        <div class="detail-card reveal">
+          <h3>What am I looking at?</h3>
+          <p class="lead">It's water you can see through.</p>
+          <p>Real water is clear, so we can't see it moving. To fix that, we dropped in thousands of tiny glowing dots — like leaves or specks of dust — and let the water carry them. Where the dots go, the water goes.</p>
+          <p>The bright lines they leave behind are called <strong>streamlines</strong>: the paths the water takes. When the dots spin round and round, that's a <strong>whirlpool</strong>. When they all slide together in one direction, that's a <strong>river</strong>. When they tumble and tangle, that's <strong>wild, messy water</strong> — the same thing that makes white water in a real stream.</p>
+          <p>Try the buttons: change the <em>kind of water</em>, make it <em>slow or fast</em>, or <em>sprinkle new dots</em> to start over. Watch how the dots always follow the water, never fight it.</p>
+          <div class="ref-line"><span class="ref-label">See the original</span><a class="desmos-ref" href="https://www.desmos.com/calculator/set6p5p5qx" target="_blank" rel="noopener"><span class="dg"></span> View this on Desmos <span class="arr">→</span></a></div>
+        </div>
+        <div class="detail-card reveal">
+          <h3>For the grown-ups.</h3>
+          <p class="lead">The Navier–Stokes equations, made visible.</p>
+          <p>The dots are advected by a <strong>divergence-free velocity field</strong> — a tidy model of incompressible flow built from Lamb-Oseen vortices and a shear current. Each vortex spins the dots tangentially with a Gaussian-decaying strength, so the swirl is gentle at the edge and firm at the core.</p>
+          <div class="eq-block"><div class="eq-label">Navier–Stokes (momentum)</div><div data-tex="\rho\!\left(\frac{\partial \mathbf{u}}{\partial t}+(\mathbf{u}\!\cdot\!\nabla)\mathbf{u}\right)=-\nabla p+\mu\,\nabla^{2}\mathbf{u}+\mathbf{f}"></div></div>
+          <div class="eq-block"><div class="eq-label">Incompressibility — water doesn't squeeze</div><div data-tex="\nabla\!\cdot\!\mathbf{u}=0"></div></div>
+          <p style="color:var(--ink-3);font-size:12px">Lamb-Oseen vortex: v<sub>θ</sub>(r) = (Γ/2πr)(1 − e<sup>−r²/σ²</sup>). Existence & smoothness of 3D solutions is a Millennium Prize problem — open since 1822.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+</main>
+
+<!-- ============================ FOOTER (global) ============================ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="brand"><svg class="gal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20.2 7.2 L20.2 16.8 L12 21.5 L3.8 16.8 L3.8 7.2 Z"/><path d="M12 2.5 L12 12 M12 12 L20.2 16.8 M12 12 L3.8 16.8"/><circle cx="12" cy="2.5" r="1.6"/></svg> COSMIC</div>
+        <p>An interactive universe of mathematical experiments. Explore the universe of mathematical imagination. Created by <b>Saket Hegde</b>.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Experiments</h5>
+          <a href="#/cube" data-link>Cube — Projective Geometry</a>
+          <a href="#/flow" data-link>Flow — Navier-Stokes</a>
+        </div>
+        <div class="foot-col">
+          <h5>Pages</h5>
+          <a href="#/" data-link>Home</a>
+          <a href="#/explore" data-link>Explore</a>
+        </div>
+        <div class="foot-col">
+          <h5>References</h5>
+          <a href="https://www.desmos.com/3d/pklmnbq1w2" target="_blank" rel="noopener">Cube · Desmos 3D ↗</a>
+          <a href="https://www.desmos.com/calculator/set6p5p5qx" target="_blank" rel="noopener">Fluid · Desmos ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year"></span> COSMIC · created by <b>Saket Hegde</b> · mathematics, presented as a product.</span>
+      <span>Explore the universe of mathematical imagination.</span>
+    </div>
+  </div>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const PRM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ============================================================
+   CORE MATH — faithful port of the Desmos expressions
+   ============================================================ */
+const TWO_PI = Math.PI*2;
+function computeFrame(size, thx, thy, thz){
+  const sin=Math.sin, cos=Math.cos, abs=Math.abs;
+  const v = new THREE.Vector3(size*sin(thy), size*cos(thy)*sin(thx), size*cos(thy)*cos(thx));
+  const xHat = new THREE.Vector3(1,0,0);
+  const cross = new THREE.Vector3().crossVectors(v, xHat);
+  const crossLen = cross.length();
+  const cx = cos(thx);
+  const signCx = abs(cx)<1e-9 ? (cx>=0?1:-1) : Math.sign(cx);
+  const v01 = new THREE.Vector3();
+  if (crossLen < 1e-9){
+    const yHat = new THREE.Vector3(0,1,0);
+    const c2 = new THREE.Vector3().crossVectors(v, yHat);
+    const c2len = c2.length();
+    if (c2len < 1e-9){ v01.set(0,1,0); } else { v01.copy(c2).multiplyScalar(size*signCx/c2len); }
+  } else { v01.copy(cross).multiplyScalar(size*signCx/crossLen); }
+  const v02 = new THREE.Vector3().crossVectors(v01, v).divideScalar(size || 1e-9);
+  const cz=cos(thz), sz=sin(thz);
+  const v2 = v01.clone().multiplyScalar(cz).add(v02.clone().multiplyScalar(sz));
+  const v3 = v02.clone().multiplyScalar(cz).sub(v01.clone().multiplyScalar(sz));
+  return { v, v2, v3 };
+}
+function computeCorners(frame, offset){
+  const { v, v2, v3 } = frame;
+  const signs = [[+1,+1,+1],[+1,+1,-1],[+1,-1,-1],[+1,-1,+1],[-1,+1,+1],[-1,+1,-1],[-1,-1,-1],[-1,-1,+1]];
+  const c = [];
+  for (const [a,b,d] of signs){ c.push(new THREE.Vector3().addScaledVector(v,a).addScaledVector(v2,b).addScaledVector(v3,d).add(offset)); }
+  return c;
+}
+const FACES_4 = [{idx:[0,1,2,3]},{idx:[4,5,6,7]},{idx:[0,3,7,4]},{idx:[1,2,6,5]}];
+const FACES_EXTRA = [{idx:[0,1,5,4]},{idx:[3,2,6,7]}];
+const ORIG_COLORS = ['#c74440','#c74440','#c74440','#c74440','#c74440','#c74440'];
+const ORIG_AXIS = ['#388c46','#2d70b3','#6042a6','#aaaaaa'];
+
+/* ============================================================
+   CUBE EXPERIMENT — engine (lazy-init on first visit to #/cube)
+   ============================================================ */
+let cubeInitDone = false;
+// shared cel-shading ramp for MeshToonMaterial (stepped anime shading)
+function toonRamp(){
+  const steps = [0.32, 0.52, 0.74, 1.0];
+  const data = new Uint8Array(steps.flatMap(v => [Math.round(255*v), Math.round(255*v), Math.round(255*v), 255]));
+  const tex = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false; tex.needsUpdate = true;
+  return tex;
+}
+function initCube(){
+  if (cubeInitDone) return; cubeInitDone = true;
+  const viewport = document.getElementById('viewport');
+  const canvas = document.getElementById('mainCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const CAM_DIST = 5;
+  const perspCam = new THREE.PerspectiveCamera(50, 1, 0.01, 1000); perspCam.position.set(0,0,CAM_DIST);
+  const orthoCam = new THREE.OrthographicCamera(-5,5,5,-5,0.01,1000); orthoCam.position.set(0,0,CAM_DIST);
+  let activeCam = perspCam;
+  const controls = new OrbitControls(activeCam, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
+  controls.minDistance = 1.2; controls.maxDistance = 14; controls.rotateSpeed = 0.7;
+  let userInteracting = false;
+  controls.addEventListener('start', ()=>{ userInteracting = true; });
+  controls.addEventListener('end',   ()=>{ userInteracting = false; });
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+  const amb = new THREE.AmbientLight(0xffffff, 0.55); scene.add(amb);
+  const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(3,5,4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.4); rim.position.set(-4,-2,-3); scene.add(rim);
+  const grid = new THREE.GridHelper(10, 20, 0x2a2a3e, 0x141833);
+  grid.material.transparent = true; grid.material.opacity = 0.4; grid.position.y = -3.2; scene.add(grid);
+  const axes = new THREE.AxesHelper(2.2); axes.material.transparent = true; axes.material.opacity = 0.3; scene.add(axes);
+
+  let faceMesh=null, edgeLines=null, vertPoints=null, frameLines=null;
+  const state = { size:2, thx:1.5, thy:1, thz:2, persp:0.25, offset:new THREE.Vector3(0,0,0), step:0.4, auto:false, complete:false, wire:false, verts:true, origColors:false };
+  const MONO = { face:0x202433, faceEdge:0xffffff, vert:0xffffff, frameV:0xffffff, grid:0x141833 };
+  function faceColor(i){ return state.origColors ? new THREE.Color(ORIG_COLORS[i]||'#c74440') : new THREE.Color(MONO.face); }
+
+  function rebuildGeometry(){
+    for (const obj of [faceMesh, edgeLines, vertPoints, frameLines]){
+      if (obj){ scene.remove(obj); obj.geometry&&obj.geometry.dispose(); if(obj.material){ Array.isArray(obj.material)?obj.material.forEach(m=>m.dispose()):obj.material.dispose(); } }
+    }
+    const frame = computeFrame(state.size, state.thx, state.thy, state.thz);
+    const corners = computeCorners(frame, state.offset);
+    const faces = state.complete ? [...FACES_4, ...FACES_EXTRA] : FACES_4;
+    const positions=[], normals=[], colors=[];
+    for (let fi=0; fi<faces.length; fi++){
+      const idx = faces[fi].idx; const [a,b,c,d] = idx.map(i=>corners[i]); const col = faceColor(fi);
+      const n = new THREE.Vector3(); const ab = new THREE.Vector3().subVectors(b,a); const bc = new THREE.Vector3().subVectors(c,b);
+      n.crossVectors(ab, bc).normalize();
+      for (const tri of [[a,b,c],[a,c,d]]){ for (const p of tri){ positions.push(p.x,p.y,p.z); normals.push(n.x,n.y,n.z); colors.push(col.r,col.g,col.b); } }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals,3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+    const mat = new THREE.MeshToonMaterial({ vertexColors:true, side:THREE.DoubleSide, gradientMap:toonRamp(), transparent:true, opacity: state.wire?0.0:0.97 });
+    faceMesh = new THREE.Mesh(geo, mat); scene.add(faceMesh);
+    const edgePos=[];
+    for (const f of faces){ const idx=f.idx; for (let k=0;k<4;k++){ const p1=corners[idx[k]], p2=corners[idx[(k+1)%4]]; edgePos.push(p1.x,p1.y,p1.z, p2.x,p2.y,p2.z); } }
+    const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edgePos,3));
+    const ec = state.origColors ? new THREE.Color('#c74440') : new THREE.Color(MONO.faceEdge);
+    edgeLines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color:ec, transparent:true, opacity:0.9 })); scene.add(edgeLines);
+    if (state.verts){
+      const vg = new THREE.BufferGeometry(); vg.setFromPoints(corners);
+      const vc = state.origColors ? new THREE.Color('#c74440') : new THREE.Color(MONO.vert);
+      vertPoints = new THREE.Points(vg, new THREE.PointsMaterial({ color:vc, size:0.16, sizeAttenuation:true, transparent:true, opacity:0.95 })); scene.add(vertPoints);
+    } else { vertPoints = null; }
+    const fPos=[]; const o=state.offset;
+    const cols = state.origColors ? [new THREE.Color(ORIG_AXIS[0]),new THREE.Color(ORIG_AXIS[1]),new THREE.Color(ORIG_AXIS[2])] : [new THREE.Color(0xffffff),new THREE.Color(0xaeb3c8),new THREE.Color(0x6a6f86)];
+    const vecs=[frame.v,frame.v2,frame.v3]; const fcol=[];
+    for (let i=0;i<3;i++){ fPos.push(o.x,o.y,o.z, o.x+vecs[i].x, o.y+vecs[i].y, o.z+vecs[i].z); fcol.push(cols[i].r,cols[i].g,cols[i].b, cols[i].r,cols[i].g,cols[i].b); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fPos,3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fcol,3));
+    frameLines = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ vertexColors:true, transparent:true, opacity:0.55 })); scene.add(frameLines);
+  }
+
+  function applyPerspective(){
+    if (state.persp < 0.004){ if (activeCam!==orthoCam){ activeCam=orthoCam; controls.object=orthoCam; controls.update(); } }
+    else { const fov = 6 + (state.persp/0.25)*46; perspCam.fov=fov; perspCam.updateProjectionMatrix(); if (activeCam!==perspCam){ activeCam=perspCam; controls.object=perspCam; controls.update(); } }
+  }
+  function resize(){
+    const r = viewport.getBoundingClientRect(); const w=Math.max(1,r.width), h=Math.max(1,r.height);
+    renderer.setSize(w,h,false); perspCam.aspect=w/h; perspCam.updateProjectionMatrix();
+    const s=4.2; orthoCam.left=-s*(w/h); orthoCam.right=s*(w/h); orthoCam.top=s; orthoCam.bottom=-s; orthoCam.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(viewport); window.addEventListener('resize', resize);
+
+  const readout=document.getElementById('readout'), m04=document.getElementById('m04'), m14=document.getElementById('m14'), m24=document.getElementById('m24');
+  function fmt(n){ return (n>=0?' ':'')+n.toFixed(2); }
+  function updateReadout(){
+    readout.innerHTML = `<b>θ</b> x ${state.thx.toFixed(2)}  y ${state.thy.toFixed(2)}  z ${state.thz.toFixed(2)}<br><b>S</b> ${state.size.toFixed(2)}  <b>P</b> ${state.persp.toFixed(2)}<br><b>O</b> ${fmt(state.offset.x)}, ${fmt(state.offset.y)}, ${fmt(state.offset.z)}`;
+    const ct = state.offset.clone().multiplyScalar(-1);
+    m04.textContent=ct.x.toFixed(2); m14.textContent=ct.y.toFixed(2); m24.textContent=ct.z.toFixed(2);
+    [m04,m14,m24].forEach(el=>{ const nz=Math.abs(parseFloat(el.textContent))>0.001; el.classList.toggle('nz', nz); });
+  }
+  function bind(id, key, fmtVal, after){
+    const el=document.getElementById(id); const out=document.getElementById('v'+id.slice(1));
+    el.addEventListener('input', ()=>{ state[key]=parseFloat(el.value); if(out) out.textContent=fmtVal(state[key]); after&&after(); updateReadout(); rebuildGeometry(); });
+  }
+  bind('sSize','size', v=>v.toFixed(2)); bind('sThx','thx', v=>v.toFixed(2)); bind('sThy','thy', v=>v.toFixed(2)); bind('sThz','thz', v=>v.toFixed(2)); bind('sPersp','persp', v=>v.toFixed(2), ()=>applyPerspective());
+  document.getElementById('sStep').addEventListener('input', e=>{ state.step=parseFloat(e.target.value); document.getElementById('stepVal').textContent=state.step.toFixed(2); });
+  const PRESETS = { default:{size:2,thx:1.5,thy:1,thz:2,persp:0.25}, front:{size:2,thx:0,thy:0,thz:0,persp:0.12}, iso:{size:2,thx:Math.PI/4,thy:Math.PI/4,thz:0,persp:0.2}, top:{size:2,thx:Math.PI/2,thy:0,thz:0,persp:0.12} };
+  document.querySelectorAll('[data-preset]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const k=btn.dataset.preset; let p;
+      if (k==='random'){ p={size:0.5+Math.random()*3, thx:Math.random()*TWO_PI, thy:Math.random()*TWO_PI, thz:Math.random()*TWO_PI, persp:Math.random()*0.25}; } else { p=PRESETS[k]; }
+      setParams(p); document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    });
+  });
+  function setParams(p){
+    state.size=p.size; state.thx=p.thx; state.thy=p.thy; state.thz=p.thz; state.persp=p.persp;
+    document.getElementById('sSize').value=p.size; document.getElementById('sThx').value=p.thx; document.getElementById('sThy').value=p.thy; document.getElementById('sThz').value=p.thz; document.getElementById('sPersp').value=p.persp;
+    document.getElementById('vSize').textContent=p.size.toFixed(2); document.getElementById('vThx').textContent=p.thx.toFixed(2); document.getElementById('vThy').textContent=p.thy.toFixed(2); document.getElementById('vThz').textContent=p.thz.toFixed(2); document.getElementById('vPersp').textContent=p.persp.toFixed(2);
+    applyPerspective(); updateReadout(); rebuildGeometry();
+  }
+  function tbind(id, key, after){ const el=document.getElementById(id); el.addEventListener('change', ()=>{ state[key]=el.checked; after&&after(); }); }
+  tbind('tAuto','auto'); tbind('tComplete','complete', rebuildGeometry); tbind('tWire','wire', rebuildGeometry); tbind('tVerts','verts', rebuildGeometry); tbind('tColors','origColors', rebuildGeometry);
+  document.getElementById('btnResetPos').addEventListener('click', ()=>{ state.offset.set(0,0,0); updateReadout(); rebuildGeometry(); });
+  document.getElementById('btnResetAll').addEventListener('click', ()=>{ state.offset.set(0,0,0); setParams(PRESETS.default); controls.reset(); perspCam.position.set(0,0,CAM_DIST); orthoCam.position.set(0,0,CAM_DIST); });
+
+  const STEP_KEYS = { w:()=>state.offset.z+=state.step, s:()=>state.offset.z-=state.step, a:()=>state.offset.x-=state.step, d:()=>state.offset.x+=state.step };
+  function pressKey(k){
+    if (!STEP_KEYS[k]) return; STEP_KEYS[k](); updateReadout(); rebuildGeometry();
+    const el = document.querySelector(`.wasd-key[data-key="${k}"]`); if (el){ el.classList.add('active'); setTimeout(()=>el.classList.remove('active'), 140); }
+  }
+  window.addEventListener('keydown', e=>{
+    if (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+    if (!document.getElementById('page-cube').classList.contains('active')) return;
+    const k=e.key.toLowerCase(); if (STEP_KEYS[k]){ e.preventDefault(); pressKey(k); }
+  });
+  document.querySelectorAll('.wasd-key[data-key]').forEach(el=>{ el.addEventListener('click', ()=>pressKey(el.dataset.key)); });
+
+  let inView = true;
+  const vpIO = new IntersectionObserver(es=>{ inView=es[0].isIntersecting; }, { threshold:0 }); vpIO.observe(viewport);
+  function tick(){
+    requestAnimationFrame(tick);
+    if (!inView) return;
+    if (state.auto && !userInteracting){
+      state.thx=(state.thx+0.004)%TWO_PI; state.thy=(state.thy+0.003)%TWO_PI;
+      document.getElementById('sThx').value=state.thx; document.getElementById('sThy').value=state.thy;
+      document.getElementById('vThx').textContent=state.thx.toFixed(2); document.getElementById('vThy').textContent=state.thy.toFixed(2);
+      rebuildGeometry(); updateReadout();
+    }
+    controls.update(); renderer.render(scene, activeCam);
+  }
+  resize(); rebuildGeometry(); applyPerspective(); updateReadout();
+  document.getElementById('vpLoader').classList.add('hidden');
+  requestAnimationFrame(tick);
+  window.__lab = { state, computeFrame, computeCorners, rebuildGeometry, scene, THREE };
+}
+/* ============================================================
+   NAVIER-STOKES — engine (lazy-init on first visit to #/flow)
+   ============================================================ */
+let navierInitDone = false;
+function initNavier(){
+  if (navierInitDone) return; navierInitDone = true;
+  const canvas = document.getElementById('navierCanvas');
+  const stage  = document.getElementById('navierStage');
+  const loader = document.getElementById('navierLoader');
+  const ctx = canvas.getContext('2d');
+  let W=0,H=0, dpr=Math.min(window.devicePixelRatio,2);
+  const DOM = 2.2;
+  const toSx = x => (x/DOM*0.5+0.5)*W;
+  const toSy = y => (-y/DOM*0.5+0.5)*H;
+  let vortices=[], shear=0;
+  function preset(name){
+    if (name==='vortices'){ vortices=[{x:-0.15,y:0.05,gamma:2.0,sigma:0.5},{x:0.85,y:-0.5,gamma:-0.7,sigma:0.35}]; shear=0.05; }
+    else if (name==='shear'){ vortices=[{x:0.1,y:0.15,gamma:1.4,sigma:0.5}]; shear=1.05; }
+    else { vortices=[{x:-0.7,y:0.6,gamma:1.6,sigma:0.32},{x:0.7,y:0.5,gamma:-1.4,sigma:0.34},{x:-0.5,y:-0.7,gamma:-1.3,sigma:0.36},{x:0.6,y:-0.6,gamma:1.5,sigma:0.32}]; shear=0.3; }
+  }
+  preset('vortices');
+  function vel(x,y){
+    let u=shear*y, v=0;
+    for (const vt of vortices){
+      const dx=x-vt.x, dy=y-vt.y; const r2=dx*dx+dy*dy+1e-4; const r=Math.sqrt(r2); const core=vt.sigma*vt.sigma;
+      const vtang=(vt.gamma/(2*Math.PI*r))*(1-Math.exp(-r2/core));
+      u += -vtang*dy/r; v += vtang*dx/r;
+    }
+    return [u,v];
+  }
+  const NP=2600; let parts=[];
+  function seed(p){ p.x=(Math.random()*2-1)*DOM; p.y=(Math.random()*2-1)*DOM; p.px=p.x; p.py=p.y; p.life=60+Math.random()*160; }
+  function reseed(){ parts=new Array(NP); for(let i=0;i<NP;i++){ parts[i]={}; seed(parts[i]); } }
+  reseed();
+  let speed=1, inView=true;
+  function resize(){
+    const r=stage.getBoundingClientRect(); W=Math.max(1,r.width); H=Math.max(1,r.height);
+    canvas.width=W*dpr; canvas.height=H*dpr; canvas.style.width=W+'px'; canvas.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#05060d'; ctx.fillRect(0,0,W,H);
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+  new IntersectionObserver(es=>{inView=es[0].isIntersecting;},{threshold:0}).observe(stage);
+  setTimeout(()=>loader.classList.add('hidden'),300);
+  function step(){
+    requestAnimationFrame(step); if(!inView) return;
+    ctx.globalCompositeOperation='source-over'; ctx.fillStyle='rgba(5,6,13,0.05)'; ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='lighter'; const dt=0.012*speed; ctx.lineCap='round';
+    for (let i=0;i<NP;i++){
+      const p=parts[i]; const [u,v]=vel(p.x,p.y); p.px=p.x; p.py=p.y; p.x+=u*dt; p.y+=v*dt; p.life-=1;
+      const sp=Math.hypot(u,v); const b=Math.min(1,0.30+sp*0.70);
+      // monochrome glow: luminance-mapped white
+      const c=Math.round(235*b); const r=c, gC=c, bC=Math.round(245*b);
+      const x0=toSx(p.px),y0=toSy(p.py),x1=toSx(p.x),y1=toSy(p.y);
+      ctx.lineWidth=3.2; ctx.strokeStyle='rgba('+r+','+gC+','+bC+','+(0.07*b+0.02).toFixed(3)+')';
+      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+      ctx.lineWidth=1.5; ctx.strokeStyle='rgba('+r+','+gC+','+bC+','+(0.5*b).toFixed(3)+')';
+      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+      if (p.life<=0||Math.abs(p.x)>DOM||Math.abs(p.y)>DOM){ seed(p); }
+    }
+  }
+  requestAnimationFrame(step);
+  document.querySelectorAll('[data-npreset]').forEach(b=>b.addEventListener('click',()=>{ preset(b.dataset.npreset); document.querySelectorAll('[data-npreset]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); }));
+  document.querySelectorAll('[data-nspeed]').forEach(b=>b.addEventListener('click',()=>{ speed=parseFloat(b.dataset.nspeed); document.querySelectorAll('[data-nspeed]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); }));
+  document.getElementById('nReset').addEventListener('click', reseed);
+  window.__navier = { vel, preset, NP };
+}
+
+/* ============================================================
+   KATEX
+   ============================================================ */
+function renderMath(){
+  if (typeof katex === 'undefined') return false;
+  document.querySelectorAll('[data-tex]').forEach(el=>{
+    if (el.getAttribute('data-rendered')) return;
+    try { katex.render(el.getAttribute('data-tex'), el, { throwOnError:false, displayMode:true }); el.setAttribute('data-rendered','1'); }
+    catch(e){ el.textContent = el.getAttribute('data-tex'); }
+  });
+  return true;
+}
+function whenMathReady(cb, tries=0){ if (typeof katex !== 'undefined') cb(); else if (tries<80) setTimeout(()=>whenMathReady(cb, tries+1), 60); }
+
+/* ============================================================
+   STARFIELD (galaxy background)
+   ============================================================ */
+(function starfield(){
+  const cv = document.getElementById('stars'); const c = cv.getContext('2d');
+  let w,h, stars=[], t=0;
+  function build(){
+    w=cv.width=window.innerWidth; h=cv.height=window.innerHeight;
+    const n = Math.min(220, Math.floor(w*h/9000));
+    stars = Array.from({length:n}, ()=>({ x:Math.random()*w, y:Math.random()*h, z:Math.random()*1+0.3, r:Math.random()*1.2+0.3, tw:Math.random()*Math.PI*2, hue:Math.random()<0.2?(Math.random()<0.5?'196,181,253':'34,211,238'):'232,236,255' }));
+  }
+  build(); window.addEventListener('resize', build);
+  function loop(){
+    requestAnimationFrame(loop); t+=0.012;
+    c.clearRect(0,0,w,h);
+    for (const s of stars){
+      const a = 0.35 + 0.45*Math.sin(t*1.3 + s.tw);
+      c.fillStyle = 'rgba('+s.hue+','+(a*s.z).toFixed(3)+')';
+      c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI*2); c.fill();
+      if (!PRM){ s.y += 0.04*s.z; if (s.y>h){ s.y=0; s.x=Math.random()*w; } }
+    }
+    if (PRM){ return; } // static frame when reduced motion
+  }
+  loop();
+})();
+
+/* ============================================================
+   HERO ARTWORK — floating wireframe cube (home page)
+   ============================================================ */
+let heroCube = null, heroInView = false;
+function buildHero(){
+  if (heroCube) return;
+  const hcv = document.getElementById('heroCanvas'); if (!hcv) return;
+  const hr = new THREE.WebGLRenderer({ canvas:hcv, antialias:true, alpha:true, preserveDrawingBuffer:true });
+  hr.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const hs = new THREE.Scene();
+  const hc = new THREE.PerspectiveCamera(40, 1, 0.01, 100); hc.position.set(0,0,6);
+  hs.add(new THREE.AmbientLight(0xffffff,0.7));
+  const d = new THREE.DirectionalLight(0xffffff,1.0); d.position.set(3,4,5); hs.add(d);
+  const d2 = new THREE.DirectionalLight(0xffffff,0.55); d2.position.set(-4,-2,-3); hs.add(d2);
+  const g = new THREE.BoxGeometry(2.4,2.4,2.4);
+  const m = new THREE.MeshToonMaterial({ color:0x1a1e2a, gradientMap:toonRamp(), transparent:true, opacity:0.6 });
+  const cube = new THREE.Mesh(g,m); hs.add(cube);
+  const eg = new THREE.EdgesGeometry(g);
+  const el = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:0.95 })); cube.add(el);
+  // inner wireframe icosahedron for depth
+  const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9,0), new THREE.MeshBasicMaterial({ color:0xcfd3e0, wireframe:true, transparent:true, opacity:0.4 }));
+  cube.add(ico);
+  function size(){ const r=hcv.parentElement.getBoundingClientRect(); hr.setSize(r.width,r.height,false); hc.aspect=r.width/r.height; hc.updateProjectionMatrix(); }
+  size(); new ResizeObserver(size).observe(hcv.parentElement);
+  new IntersectionObserver(es=>{ heroInView=es[0].isIntersecting; },{threshold:0}).observe(hcv.parentElement);
+  heroCube = { cube, ico, hr, hs, hc };
+}
+function heroTick(){
+  requestAnimationFrame(heroTick);
+  if (!heroCube || !heroInView) return;
+  heroCube.cube.rotation.x += PRM?0:0.0035;
+  heroCube.cube.rotation.y += PRM?0:0.0055;
+  heroCube.ico.rotation.x -= PRM?0:0.006;
+  heroCube.ico.rotation.y -= PRM?0:0.009;
+  heroCube.hr.render(heroCube.hs, heroCube.hc);
+}
+requestAnimationFrame(heroTick);
+
+/* ============================================================
+   ROUTER — multi-page with transitions
+   ============================================================ */
+const ROUTES = ['/', '/explore', '/cube', '/flow'];
+const pages = {
+  '/': document.getElementById('page-home'),
+  '/explore': document.getElementById('page-explore'),
+  '/cube': document.getElementById('page-cube'),
+  '/flow': document.getElementById('page-flow'),
+};
+let currentRoute = null;
+function setActiveNav(route){
+  document.querySelectorAll('.nav-links a').forEach(a=>{
+    a.classList.toggle('active', a.getAttribute('data-route')===route);
+  });
+}
+function routeTo(route, opts){
+  if (!pages[route]) route = '/';
+  if (route === currentRoute && !(opts&&opts.force)) return;
+  const next = pages[route];
+  const veil = document.getElementById('transition');
+  const apply = ()=>{
+    if (currentRoute){ pages[currentRoute].classList.remove('active','in'); pages[currentRoute].classList.add('leaving'); }
+    next.classList.add('active');
+    requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ next.classList.remove('leaving'); next.classList.add('in'); }); });
+    currentRoute = route;
+    window.scrollTo(0,0);
+    setActiveNav(route);
+    closeNav();
+    revealInPage(next);
+    whenMathReady(renderMath);
+    // lazy engines
+    if (route==='/') buildHero();
+    if (route==='/cube') initCube();
+    if (route==='/flow') initNavier();
+    // update title
+    const titles = {'/':'COSMIC · Interactive Mathematical Universe','/explore':'Explore · COSMIC','/cube':'Cube — Projective Geometry · COSMIC','/flow':'Flow — Navier-Stokes · COSMIC'};
+    document.title = titles[route] || 'COSMIC';
+  };
+  if (PRM){ apply(); return; }
+  veil.classList.add('active');
+  setTimeout(()=>{ apply(); setTimeout(()=>veil.classList.remove('active'), 140); }, 130);
+}
+function parseHash(){
+  let h = location.hash.replace(/^#/,'');
+  if (!h.startsWith('/')) h = '/';
+  if (!pages[h]) return '/';
+  return h;
+}
+window.addEventListener('hashchange', ()=>routeTo(parseHash()));
+document.addEventListener('click', e=>{
+  const a = e.target.closest('[data-link]'); if (!a) return;
+  const href = a.getAttribute('href') || '';
+  if (!href.startsWith('#/')) return;
+  e.preventDefault();
+  const r = parseHashFromHref(href);
+  if (r === currentRoute){ window.scrollTo({top:0,behavior:'smooth'}); return; }
+  location.hash = r;
+});
+function parseHashFromHref(href){ let h = href.replace(/^#/,''); if (!h.startsWith('/')) h='/'; return pages[h]?h:'/'; }
+
+/* ============================================================
+   REVEAL + PARALLAX + SCROLL PROGRESS + NAV
+   ============================================================ */
+const revealIO = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if (e.isIntersecting){ e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+}, { threshold:0.12, rootMargin:'0px 0px -8% 0px' });
+function revealInPage(page){
+  page.querySelectorAll('.reveal:not(.in)').forEach(el=>revealIO.observe(el));
+  // immediate reveal if already in view (e.g. above the fold)
+  page.querySelectorAll('.reveal:not(.in)').forEach(el=>{
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight*0.92) el.classList.add('in');
+  });
+}
+const bar = document.getElementById('scrollProgress');
+const nav = document.getElementById('nav');
+const pxLayers = Array.from(document.querySelectorAll('[data-px]')).map(el=>({el, f:parseFloat(el.getAttribute('data-px'))||0}));
+let ticking=false;
+function onScroll(){
+  const h=document.documentElement; const max=(h.scrollHeight-h.clientHeight)||1; const y=h.scrollTop||window.scrollY||0;
+  const p=Math.min(1,Math.max(0,y/max));
+  if (bar) bar.style.transform='scaleX('+p.toFixed(4)+')';
+  nav.classList.toggle('scrolled', y>12);
+  if (!PRM){
+    const vh=window.innerHeight;
+    for (const L of pxLayers){ const r=L.el.getBoundingClientRect(); const d=(r.top+r.height/2-vh/2)/vh; L.el.style.transform='translate3d(0,'+(d*L.f*-100).toFixed(2)+'px,0)'; }
+  }
+  ticking=false;
+}
+window.addEventListener('scroll', ()=>{ if(!ticking){ ticking=true; requestAnimationFrame(onScroll); } }, {passive:true});
+window.addEventListener('resize', onScroll, {passive:true});
+
+/* ============================================================
+   MOBILE NAV
+   ============================================================ */
+const navEl = document.getElementById('nav');
+const navToggle = document.getElementById('navToggle');
+function closeNav(){ navEl.classList.remove('open'); navToggle && navToggle.setAttribute('aria-expanded','false'); }
+navToggle && navToggle.addEventListener('click', ()=>{
+  const open = navEl.classList.toggle('open');
+  navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+// close on link tap / outside tap / escape
+document.querySelectorAll('.nav-links a').forEach(a=>a.addEventListener('click', closeNav));
+document.addEventListener('click', e=>{ if (navEl.classList.contains('open') && !e.target.closest('.nav-links') && !e.target.closest('#navToggle')) closeNav(); });
+window.addEventListener('keydown', e=>{ if (e.key==='Escape') closeNav(); });
+
+/* ============================================================
+   EXPLORE FILTER
+   ============================================================ */
+document.querySelectorAll('#filterRow .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('#filterRow .chip').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active');
+    const f = c.dataset.filter;
+    document.querySelectorAll('#exploreGrid .exp-card').forEach(card=>{
+      const show = (f==='all') || (card.dataset.cat===f);
+      card.style.display = show ? '' : 'none';
+    });
+  });
+});
+
+/* ============================================================
+   AMBIENT MUSIC — Web Audio synthesized cinematic drone
+   ============================================================ */
+const music = {
+  ctx:null, master:null, out:null, nodes:[], playing:false, volume:0.5,
+  init(){
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = 0;
+    this.out = this.ctx.createGain(); this.out.gain.value = this.volume;
+    this.master.connect(this.out); this.out.connect(this.ctx.destination);
+    // gentle feedback delay for space
+    const delay = this.ctx.createDelay(); delay.delayTime.value = 0.45;
+    const fb = this.ctx.createGain(); fb.gain.value = 0.32;
+    delay.connect(fb); fb.connect(delay); this.master.connect(delay); delay.connect(this.out);
+    // detuned low pad
+    const freqs = [110, 164.81, 220, 329.63];
+    const types = ['sine','sine','triangle','sine'];
+    freqs.forEach((f,i)=>{
+      const o = this.ctx.createOscillator(); o.type = types[i]; o.frequency.value = f;
+      const g = this.ctx.createGain(); g.gain.value = i<2?0.12:0.05;
+      const detune = this.ctx.createOscillator(); detune.frequency.value = 0.07+i*0.03;
+      const detuneGain = this.ctx.createGain(); detuneGain.gain.value = 4+i*2;
+      detune.connect(detuneGain); detuneGain.connect(o.detune);
+      const lp = this.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 700; lp.Q.value=0.8;
+      o.connect(g); g.connect(lp); lp.connect(this.master);
+      o.start(); detune.start();
+      this.nodes.push({o,g,lp});
+    });
+    // slow filter sweep for movement
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.05;
+    const lfoGain = this.ctx.createGain(); lfoGain.gain.value = 260;
+    lfo.connect(lfoGain);
+    this.nodes.forEach(n=> lfoGain.connect(n.lp.frequency));
+    lfo.start();
+  },
+  play(){ this.init(); if (!this.ctx) return; if (this.ctx.state==='suspended') this.ctx.resume(); this.playing=true; this.master.gain.cancelScheduledValues(this.ctx.currentTime); this.master.gain.linearRampToValueAtTime(1, this.ctx.currentTime+1.2); },
+  pause(){ if (!this.ctx) return; this.playing=false; this.master.gain.cancelScheduledValues(this.ctx.currentTime); this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime+0.6); },
+  setVolume(v){ this.volume=v; if (this.out && this.ctx){ this.out.gain.cancelScheduledValues(this.ctx.currentTime); this.out.gain.linearRampToValueAtTime(v, this.ctx.currentTime+0.15); } }
+};
+(function wireMusic(){
+  const btn = document.getElementById('musicPlay');
+  const icon = document.getElementById('musicIcon');
+  const eq = document.getElementById('equalizer');
+  const vol = document.getElementById('musicVol');
+  const musicWrap = document.getElementById('music');
+  const PLAY = '<path d="M8 5v14l11-7z"/>';
+  const PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  const savedVol = parseFloat(localStorage.getItem('cosmic_vol'));
+  if (!isNaN(savedVol)){ vol.value = savedVol; music.volume = savedVol; }
+  btn.addEventListener('click', ()=>{
+    if (!music.playing){ music.play(); icon.innerHTML = PAUSE; eq.classList.remove('paused'); musicWrap.classList.add('open'); }
+    else { music.pause(); icon.innerHTML = PLAY; eq.classList.add('paused'); }
+  });
+  vol.addEventListener('input', ()=>{ const v=parseFloat(vol.value); localStorage.setItem('cosmic_vol', String(v)); music.setVolume(v); });
+  // keyboard: m to toggle (not when typing in a field)
+  window.addEventListener('keydown', e=>{ if (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return; if (e.key.toLowerCase()==='m'){ e.preventDefault(); btn.click(); } });
+})();
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.getElementById('year').textContent = new Date().getFullYear();
+whenMathReady(renderMath);
+onScroll();
+// first route
+const initial = parseHash();
+currentRoute = null;
+routeTo(initial, {force:true});
+// reveal home immediately
+revealInPage(pages[initial]);
+</script>
+
+</body>
+</html>
